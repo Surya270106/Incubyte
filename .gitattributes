@@ -1,0 +1,2 @@
+# The accepted Foundation Pack uses trailing spaces for Markdown hard line breaks.
+docs/*.md whitespace=-blank-at-eol

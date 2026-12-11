@@ -1,0 +1,29 @@
+name: Foundation CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    name: Validate foundation scaffold
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check accepted documents and scaffold folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in docs/README.md docs/requirements-specification.md docs/architecture.md docs/acceptance-test-matrix.md docs/tdd-plan.md docs/decision-log.md docs/ai-collaboration-plan.md docs/final-assessment-review.md README.md .gitignore .env.example .editorconfig; do
+            test -s "$file"
+          done
+          for dir in prompts/chatgpt prompts/codex prompts/claude prompts/kimi prompts/grok backend frontend tests/e2e scripts infrastructure; do
+            test -d "$dir"
+          done
+      - name: Check committed whitespace
+        run: git show --check --format= HEAD
