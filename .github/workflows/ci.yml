@@ -14,7 +14,7 @@ jobs:
     name: Validate foundation scaffold
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check accepted documents and scaffold folders
         shell: bash
         run: |
@@ -22,8 +22,46 @@ jobs:
           for file in docs/README.md docs/requirements-specification.md docs/architecture.md docs/acceptance-test-matrix.md docs/tdd-plan.md docs/decision-log.md docs/ai-collaboration-plan.md docs/final-assessment-review.md README.md .gitignore .env.example .editorconfig; do
             test -s "$file"
           done
-          for dir in prompts/chatgpt prompts/codex prompts/claude prompts/kimi prompts/grok backend frontend tests/e2e scripts infrastructure; do
+          for dir in prompts/chatgpt prompts/codex prompts/claude prompts/kimi prompts/grok backend/app/api/routes backend/app/core backend/app/schemas backend/app/models backend/app/services backend/app/db backend/app/repositories backend/migrations/versions backend/tests/unit backend/tests/integration frontend tests/e2e scripts infrastructure; do
             test -d "$dir"
           done
       - name: Check committed whitespace
         run: git show --check --format= HEAD
+
+  backend:
+    name: PostgreSQL registration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: incubyte_test
+          POSTGRES_USER: incubyte
+          POSTGRES_PASSWORD: ci-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U incubyte -d incubyte_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ALEMBIC_DATABASE_TARGET: test
+      TEST_DATABASE_URL: postgresql+psycopg://incubyte:ci-test-password@localhost:5432/incubyte_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned backend dependencies
+        run: python -m pip install --disable-pip-version-check -r backend/requirements-dev.txt
+      - name: Ruff lint
+        run: ruff check
+      - name: Ruff format check
+        run: ruff format --check
+      - name: Mypy type check
+        run: mypy
+      - name: Apply Alembic migrations to PostgreSQL
+        run: python -m alembic -c backend/alembic.ini upgrade head
+      - name: Run backend integration tests
+        run: python -m pytest -q
