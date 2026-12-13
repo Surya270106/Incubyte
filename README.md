@@ -877,6 +877,6 @@ The application source, migrations, automated tests and CI workflow are implemen
 
 The submitted screenshots are from an existing Playwright visual-review run against an isolated E2E database. They are automated captures; no manual administrator or customer walkthrough is claimed. The prior release report recorded eight Playwright browser journeys passing, but those journeys were not rerun during this documentation-only remediation. The temporary verification database is isolated and disposable; it has no preloaded events or administrator.
 
-The three-commit Git history does not visibly demonstrate a test-first Red-Green-Refactor sequence. Passing test results establish outcomes, not the order in which tests and implementation were written. No historical TDD sequence was reconstructed, and no defect was identified that justified adding a new example.
+The original application history does not visibly demonstrate a test-first Red-Green-Refactor sequence. Passing test results establish outcomes, not the order in which tests and implementation were written. No historical TDD sequence was reconstructed, and no defect was identified that justified adding a new example.
 
 There is no license file in this repository; no license is asserted.
