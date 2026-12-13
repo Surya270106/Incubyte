@@ -48,6 +48,9 @@ jobs:
     env:
       ALEMBIC_DATABASE_TARGET: test
       TEST_DATABASE_URL: postgresql+psycopg://incubyte:ci-test-password@localhost:5432/incubyte_test
+      JWT_SECRET: local-ci-only-signing-key-never-use-outside-tests-2026-12
+      JWT_ISSUER: incubyte-ci-test-issuer
+      JWT_AUDIENCE: incubyte-ci-test-client
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -65,3 +68,136 @@ jobs:
         run: python -m alembic -c backend/alembic.ini upgrade head
       - name: Run backend integration tests
         run: python -m pytest -q
+
+  clean-migration:
+    name: Verify clean PostgreSQL migration chain
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: incubyte_migration_smoke
+          POSTGRES_USER: incubyte
+          POSTGRES_PASSWORD: ci-migration-smoke-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U incubyte -d incubyte_migration_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ALEMBIC_DATABASE_TARGET: migration-smoke
+      MIGRATION_SMOKE_DATABASE_URL: postgresql+psycopg://incubyte:ci-migration-smoke-password@localhost:5432/incubyte_migration_smoke
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned backend dependencies
+        run: python -m pip install --disable-pip-version-check -r backend/requirements-dev.txt
+      - name: Verify PostgreSQL is reachable and the database is empty
+        run: python scripts/verify_clean_migration.py empty
+      - name: Apply the complete Alembic migration chain
+        run: python -m alembic -c backend/alembic.ini upgrade head
+      - name: Verify revision, single head, tables and constraints
+        run: |
+          python -m alembic -c backend/alembic.ini current
+          python -m alembic -c backend/alembic.ini heads
+          python scripts/verify_clean_migration.py migrated
+      - name: Check migrated schema against ORM metadata
+        run: python -m alembic -c backend/alembic.ini check
+
+  frontend:
+    name: Frontend checks and generated API contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned backend dependencies for schema export
+        run: python -m pip install --disable-pip-version-check -r backend/requirements.txt
+      - name: Install frontend dependencies from lockfile
+        working-directory: frontend
+        run: npm ci
+      - name: Audit the pinned dependency tree
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Check formatting, lint and TypeScript
+        working-directory: frontend
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+      - name: Check generated client against FastAPI OpenAPI
+        working-directory: frontend
+        run: npm run api:check
+      - name: Run frontend unit tests and production build
+        working-directory: frontend
+        run: |
+          npm test
+          npm run build
+
+  frontend-e2e:
+    name: Frontend journeys against disposable PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: incubyte_e2e
+          POSTGRES_USER: incubyte
+          POSTGRES_PASSWORD: ci-e2e-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U incubyte -d incubyte_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: development
+      ALEMBIC_DATABASE_TARGET: development
+      DATABASE_URL: postgresql+psycopg://incubyte:ci-e2e-only-password@127.0.0.1:5432/incubyte_e2e
+      CORS_ORIGINS: http://localhost:5173
+      JWT_SECRET: local-ci-only-signing-key-never-use-outside-tests-2026-12
+      JWT_ISSUER: incubyte-ci-e2e-issuer
+      JWT_AUDIENCE: incubyte-ci-e2e-client
+      E2E_ADMIN_NAME: Incubyte CI Admin
+      E2E_ADMIN_EMAIL: e2e-admin@example.com
+      E2E_ADMIN_PASSWORD: local-ci-e2e-admin-password-2026
+      VITE_API_BASE_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned backend dependencies
+        run: python -m pip install --disable-pip-version-check -r backend/requirements-dev.txt
+      - name: Install frontend dependencies from lockfile
+        working-directory: frontend
+        run: npm ci
+      - name: Install Chromium for Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Upgrade the fresh E2E database
+        run: python -m alembic -c backend/alembic.ini upgrade head
+      - name: Provision the isolated E2E administrator
+        env:
+          PYTHONPATH: backend
+        run: python scripts/seed_e2e_admin.py
+      - name: Run registration, booking and admin journeys
+        working-directory: frontend
+        run: npm run e2e

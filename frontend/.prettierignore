@@ -1,0 +1,7 @@
+src/lib/api/generated/**
+openapi.json
+package-lock.json
+dist/
+coverage/
+playwright-report/
+test-results/

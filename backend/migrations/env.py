@@ -1,32 +1,19 @@
 import os
 
+import app.models.booking  # noqa: F401
+import app.models.event  # noqa: F401
 import app.models.user  # noqa: F401
 from alembic import context
 from app.db.base import Base
+from app.db.migration_targets import expected_database_name, resolve_database_url
 from sqlalchemy import engine_from_config, pool
-from sqlalchemy.engine import make_url
 
 config = context.config
 
 
 def database_url() -> str:
     target = os.environ.get("ALEMBIC_DATABASE_TARGET", "development")
-    if target == "test":
-        value = os.environ.get("TEST_DATABASE_URL")
-        if not value:
-            raise RuntimeError("TEST_DATABASE_URL is required for test-target migrations.")
-        url = make_url(value)
-        if url.get_backend_name() != "postgresql" or url.database != "incubyte_test":
-            raise RuntimeError(
-                "Refusing test-target migrations outside the incubyte_test PostgreSQL database."
-            )
-        return value
-    if target != "development":
-        raise RuntimeError("ALEMBIC_DATABASE_TARGET must be 'development' or 'test'.")
-    value = os.environ.get("DATABASE_URL")
-    if not value:
-        raise RuntimeError("DATABASE_URL is required for development-target migrations.")
-    return value
+    return resolve_database_url(target, os.environ)
 
 
 target_metadata = Base.metadata
@@ -50,11 +37,12 @@ def run_migrations_online() -> None:
     configuration["sqlalchemy.url"] = database_url()
     connectable = engine_from_config(configuration, prefix="sqlalchemy.", poolclass=pool.NullPool)
     with connectable.connect() as connection:
-        if target == "test":
+        expected_database = expected_database_name(target)
+        if expected_database is not None:
             actual_database = connection.exec_driver_sql("SELECT current_database()").scalar_one()
-            if actual_database != "incubyte_test":
+            if actual_database != expected_database:
                 raise RuntimeError(
-                    "Refusing test-target migrations outside the incubyte_test database."
+                    f"Refusing {target}-target migrations outside the {expected_database} database."
                 )
             connection.commit()
         context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)

@@ -2,6 +2,11 @@ import os
 from uuid import uuid4
 
 import pytest
+
+os.environ["APP_ENV"] = "test"
+os.environ["CORS_ORIGINS"] = "https://frontend.example.test"
+
+from app.api.dependencies import get_database_clock_reader
 from app.db.session import get_db
 from app.main import app
 from fastapi.testclient import TestClient
@@ -64,6 +69,21 @@ def client(test_engine):
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def freeze_database_clock(client):
+    def freeze_at(database_now):
+        calls = []
+
+        def read_frozen_clock(_session):
+            calls.append(database_now)
+            return database_now
+
+        app.dependency_overrides[get_database_clock_reader] = lambda: read_frozen_clock
+        return calls
+
+    return freeze_at
 
 
 @pytest.fixture

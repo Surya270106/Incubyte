@@ -4,5 +4,7 @@ email-validator==2.4.0
 fastapi==0.166.0
 psycopg[binary]==3.3.10
 pydantic==2.14.4
+PyJWT==2.15.1
+regex==2026.12.10
 SQLAlchemy==2.0.59
 uvicorn==0.56.0
