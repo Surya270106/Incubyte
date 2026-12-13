@@ -839,15 +839,35 @@ The following are not implemented:
 
 ## Screenshots
 
-No application screenshots are included in this release. The final browser check verified authentication behavior; it did not run the visual-review journey or produce screenshots. The Playwright visual-review journey remains available for a future review against an isolated database with its required test administrator.
+These unaltered Playwright captures show the running application with synthetic test events and accounts.
+
+**Event discovery - desktop**
+
+![Event discovery page at the desktop viewport](docs/screenshots/discovery-1440-light.png)
+
+**Event details and ticket selection - desktop**
+
+![Event details and ticket selection page at the desktop viewport](docs/screenshots/event-detail-1440-light.png)
+
+**Customer bookings - desktop**
+
+![Customer bookings with booking status at the desktop viewport](docs/screenshots/bookings-desktop-light.png)
+
+**Event management - desktop**
+
+![Administrator event management page at the desktop viewport](docs/screenshots/admin-list-1440-light.png)
+
+**Event discovery - mobile**
+
+![Event discovery page at the mobile viewport](docs/screenshots/discovery-390-light.png)
 
 ## My AI Usage
 
 Codex was used as the primary coding assistant for application implementation, test authoring, debugging, repository review and this documentation. The repository owner supplied the phase instructions and remains responsible for accepting product decisions, checking results and understanding the submitted code.
 
-ChatGPT was used during planning and requirements review; a prior shared conversation was supplied as context during the work. The original ChatGPT export is not currently present in this repository. The accepted collaboration plan also names Claude, Kimi and Grok as possible independent reviewers, but this README does not claim those reviews occurred because no review artifacts are present in the current source inventory.
+ChatGPT was used during planning and requirements review. One original assessment conversation is identified by a user-supplied share link in [prompts/chatgpt/SHARED_SESSIONS.md](prompts/chatgpt/SHARED_SESSIONS.md). The user reviewed that conversation, confirmed it contains no sensitive information and approved publishing this exact link; no conversation contents were retrieved or copied into the repository. The assessment-wide conversation inventory is incomplete. A [tool-by-tool session inventory](prompts/AI_SESSION_INVENTORY.md) records the evidence and gaps. Raw local Codex session logs exist but are not included because they contain internal reasoning records, tool traces and credential-shaped matches that require safe review before any public archive. The accepted collaboration plan also names Claude, Kimi and Grok as possible independent reviewers, but no records establish that those reviews occurred.
 
-The assessment asks for original AI session exports or complete copies under the root `prompts` directory. The current checkout contains only placeholder files there, not complete conversation archives. Do not interpret those placeholders as satisfying the history requirement; authentic archives still need to be supplied before the assessment package can be considered fully complete.
+The assessment asks for original AI session exports or share links under the root `prompts` directory. The ChatGPT inventory remains incomplete, and no full conversation exports are currently archived. The raw Codex session records have not been published. Do not interpret the shared-link inventory or local raw logs as a complete, release-safe archive; all assessment-related sessions still need to be accounted for before the assessment package can be considered fully complete.
 
 AI suggestions were treated as work to inspect and verify, not as proof. The final reported tests are tied to commands run against this working source; a local run is not the same as a hosted GitHub Actions result.
 
@@ -855,6 +875,8 @@ AI suggestions were treated as work to inspect and verify, not as proof. The fin
 
 The application source, migrations, automated tests and CI workflow are implemented. The project is intended to run locally and in CI; it is not deployed. PostgreSQL migration head is `0003_create_bookings`.
 
-The final release-pass browser check covered registration, login, session restoration and logout. The full administrator, event-management and customer-booking walkthrough was not manually performed in this pass, and the admin-backed Playwright suite was not rerun. The temporary verification database is isolated and disposable; it has no preloaded events or administrator.
+The submitted screenshots are from an existing Playwright visual-review run against an isolated E2E database. They are automated captures; no manual administrator or customer walkthrough is claimed. The prior release report recorded eight Playwright browser journeys passing, but those journeys were not rerun during this documentation-only remediation. The temporary verification database is isolated and disposable; it has no preloaded events or administrator.
+
+The three-commit Git history does not visibly demonstrate a test-first Red-Green-Refactor sequence. Passing test results establish outcomes, not the order in which tests and implementation were written. No historical TDD sequence was reconstructed, and no defect was identified that justified adding a new example.
 
 There is no license file in this repository; no license is asserted.
